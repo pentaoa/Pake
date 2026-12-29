@@ -1,0 +1,31 @@
+name: Verify the Pake CLI
+on:
+  push:
+    branches: [check/safe-domain-incidents]
+permissions:
+  contents: read
+jobs:
+  fast:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: cfd29fdb24143c30fe0e4e0c0bdb819e2c158e4a
+          fetch-depth: ${{ matrix.os == 'ubuntu-24.04' && '0' || '1' }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-env
+        with:
+          mode: node
+      - run: pnpm run cli:build
+      - if: runner.os == 'Linux'
+        run: git diff --exit-code -- dist/
+      - run: node tests/index.js --no-build
+        env:
+          NODE_ENV: test
+          PAKE_CREATE_APP: 1
+          CI: true
